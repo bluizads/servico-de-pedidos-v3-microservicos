@@ -15,6 +15,7 @@
 *.out
 coverage.*
 *.coverprofile
+cobertura*
 profile.cov
 
 # Dependency directories (remove the comment below to include it)
