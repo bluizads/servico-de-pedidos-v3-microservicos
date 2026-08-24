@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/pashagolub/pgxmock/v4"
 
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 )
 
 // colunasCliente sao as colunas que o repositorio espera nos SELECTs/RETURNING
@@ -70,7 +70,7 @@ func TestClienteCriar_Sucesso(t *testing.T) {
 //		WillReturnRows(pgxmock.NewRows(colunasCliente).
 //			AddRow("1", "bruna", "bruna@email.com", "$2a$10$hashvindodobanco", time.Now()))
 
-//	_, err := repo.Criar(context.Background(), model.CriarClienteRequest{
+//	_, err := repo.Criar(context.Background(), dominio.CriarClienteRequest{
 //		Name: "bruna", Email: "bruna@email.com", Password: "segredo123",
 //	})
 
@@ -96,8 +96,8 @@ func TestClienteCriar_EmailDuplicado(t *testing.T) {
 
 	_, err := repo.Criar(context.Background(), "bruna", "bruna@email.com", "segredo123")
 
-	if !errors.Is(err, model.ErrEmailJaCadastrado) {
-		t.Errorf("err = %v, wanted: %v", err, model.ErrEmailJaCadastrado)
+	if !errors.Is(err, dominio.ErrEmailJaCadastrado) {
+		t.Errorf("err = %v, wanted: %v", err, dominio.ErrEmailJaCadastrado)
 	}
 }
 
@@ -117,7 +117,7 @@ func TestClienteCriar_OutroErroDoPostgres(t *testing.T) {
 		t.Fatal("esperava erro, veio nil")
 	}
 
-	if errors.Is(err, model.ErrEmailJaCadastrado) {
+	if errors.Is(err, dominio.ErrEmailJaCadastrado) {
 		t.Error("erro 23503 NAO deveria virar ErrEmailJaCadastrado")
 	}
 }
@@ -136,7 +136,7 @@ func TestClienteCriar_ErroNoBanco(t *testing.T) {
 		t.Fatal("esperava erro, veio nil")
 	}
 
-	if errors.Is(err, model.ErrEmailJaCadastrado) {
+	if errors.Is(err, dominio.ErrEmailJaCadastrado) {
 		t.Error("erro generico NAO deveria virar ErrEmailJaCadastrado")
 	}
 }
@@ -172,8 +172,8 @@ func TestClienteBuscarPorID_NaoEncontrado(t *testing.T) {
 
 	_, err := repo.BuscarPorID(context.Background(), "xyz")
 
-	if !errors.Is(err, model.ErrClienteNaoEncontrado) {
-		t.Errorf("err = %v, wanted: %v", err, model.ErrClienteNaoEncontrado)
+	if !errors.Is(err, dominio.ErrClienteNaoEncontrado) {
+		t.Errorf("err = %v, wanted: %v", err, dominio.ErrClienteNaoEncontrado)
 	}
 }
 
@@ -191,7 +191,7 @@ func TestClienteBuscarPorID_ErroGenerico(t *testing.T) {
 		t.Fatal("esperava erro, veio nil")
 	}
 
-	if errors.Is(err, model.ErrClienteNaoEncontrado) {
+	if errors.Is(err, dominio.ErrClienteNaoEncontrado) {
 		t.Error("erro generico NAO deveria virar ErrClienteNaoEncontrado")
 	}
 }

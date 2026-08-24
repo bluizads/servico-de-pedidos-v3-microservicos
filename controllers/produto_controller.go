@@ -8,14 +8,14 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 	//"servico-de-pedidos-v3-microservicos/repository"
 )
 
 type ProdutoRepo interface {
-	Criar(ctx context.Context, produto model.Produto) (model.Produto, error)
-	Listar(ctx context.Context) ([]model.Produto, error)
-	BuscarPorID(ctx context.Context, id string) (model.Produto, error)
+	Criar(ctx context.Context, produto dominio.Produto) (dominio.Produto, error)
+	Listar(ctx context.Context) ([]dominio.Produto, error)
+	BuscarPorID(ctx context.Context, id string) (dominio.Produto, error)
 }
 
 type ProdutoController struct {
@@ -29,7 +29,7 @@ func NovoProdutoController(repo ProdutoRepo) *ProdutoController {
 
 // POST produtos
 func (c *ProdutoController) Criar(w http.ResponseWriter, r *http.Request) {
-	var produto model.Produto
+	var produto dominio.Produto
 
 	// decodifica JSON da requisicao
 	err := json.NewDecoder(r.Body).Decode(&produto)
@@ -73,7 +73,7 @@ func (c *ProdutoController) BuscarPorID(w http.ResponseWriter, r *http.Request) 
 	id := chi.URLParam(r, "id")
 
 	produto, err := c.repo.BuscarPorID(r.Context(), id)
-	if errors.Is(err, model.ErrProdutoNaoEncontrado) {
+	if errors.Is(err, dominio.ErrProdutoNaoEncontrado) {
 		responderErro(w, http.StatusNotFound, err.Error())
 		return
 	}

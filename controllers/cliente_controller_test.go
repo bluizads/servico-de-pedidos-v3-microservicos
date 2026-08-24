@@ -5,29 +5,29 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 	"strings"
 	"testing"
 )
 
 // repositório sem banco de dados
 type clienteRepoFake struct {
-	cliente      model.Cliente
+	cliente      dominio.Cliente
 	err          error
 	criarChamado bool
-	clientes     []model.Cliente
+	clientes     []dominio.Cliente
 }
 
-func (f *clienteRepoFake) Criar(ctx context.Context, req model.CriarClienteRequest) (model.Cliente, error) {
+func (f *clienteRepoFake) Criar(ctx context.Context, req dominio.CriarClienteRequest) (dominio.Cliente, error) {
 	f.criarChamado = true
 	return f.cliente, f.err
 }
 
-func (f *clienteRepoFake) Listar(ctx context.Context) ([]model.Cliente, error) {
+func (f *clienteRepoFake) Listar(ctx context.Context) ([]dominio.Cliente, error) {
 	return f.clientes, f.err
 }
 
-func (f *clienteRepoFake) BuscarPorID(ctx context.Context, id string) (model.Cliente, error) {
+func (f *clienteRepoFake) BuscarPorID(ctx context.Context, id string) (dominio.Cliente, error) {
 	return f.cliente, f.err
 }
 
@@ -61,7 +61,7 @@ func TestCriarCliente_CamposFaltando(t *testing.T) {
 }
 
 func TestCriarCliente_EmailDuplicado(t *testing.T) {
-	fake := &clienteRepoFake{err: model.ErrEmailJaCadastrado}
+	fake := &clienteRepoFake{err: dominio.ErrEmailJaCadastrado}
 	novoCliente := NovoClienteController(fake)
 
 	req := httptest.NewRequest(http.MethodPost, "/clientes", strings.NewReader(`{"name": "Ana", "email": "ana@ana.com", "password": "123"}`))
@@ -74,7 +74,7 @@ func TestCriarCliente_EmailDuplicado(t *testing.T) {
 }
 
 func TestCriarCliente_Sucesso_NaoVazaHash(t *testing.T) {
-	fake := &clienteRepoFake{cliente: model.Cliente{
+	fake := &clienteRepoFake{cliente: dominio.Cliente{
 		ID: "1", Name: "Ana", Email: "ana@ana.com", PasswordHash: "SEGREDO",
 	}}
 	novoCliente := NovoClienteController(fake)
@@ -92,7 +92,7 @@ func TestCriarCliente_Sucesso_NaoVazaHash(t *testing.T) {
 }
 
 func TestListarClientes_Sucesso(t *testing.T) {
-	fake := &clienteRepoFake{clientes: []model.Cliente{{ID: "1"}, {ID: "2"}}}
+	fake := &clienteRepoFake{clientes: []dominio.Cliente{{ID: "1"}, {ID: "2"}}}
 	controller := NovoClienteController(fake)
 	req := httptest.NewRequest(http.MethodGet, "/clientes", nil)
 	gravar := httptest.NewRecorder()
@@ -116,7 +116,7 @@ func TestListarClientes_Erro(t *testing.T) {
 }
 
 func TestBuscarCliente_NaoEncontrado(t *testing.T) {
-	fake := &clienteRepoFake{err: model.ErrClienteNaoEncontrado}
+	fake := &clienteRepoFake{err: dominio.ErrClienteNaoEncontrado}
 	controller := NovoClienteController(fake)
 	req := httptest.NewRequest(http.MethodGet, "/clientes/xyz", nil)
 	gravar := httptest.NewRecorder()
@@ -140,7 +140,7 @@ func TestBuscarCliente_Erro(t *testing.T) {
 }
 
 func TestBuscarCliente_Sucesso(t *testing.T) {
-	fake := &clienteRepoFake{cliente: model.Cliente{ID: "1", PasswordHash: "SEGREDO"}}
+	fake := &clienteRepoFake{cliente: dominio.Cliente{ID: "1", PasswordHash: "SEGREDO"}}
 	controller := NovoClienteController(fake)
 	req := httptest.NewRequest(http.MethodGet, "/clientes/1", nil)
 	gravar := httptest.NewRecorder()

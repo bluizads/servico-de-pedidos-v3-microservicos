@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 )
 
 type ProdutoRepository struct {
@@ -18,7 +18,7 @@ func NovoProdutoRepository(pool DB) *ProdutoRepository {
 	return &ProdutoRepository{pool: pool}
 }
 
-func (repo *ProdutoRepository) Criar(contexto context.Context, produto model.Produto) (model.Produto, error) {
+func (repo *ProdutoRepository) Criar(contexto context.Context, produto dominio.Produto) (dominio.Produto, error) {
 	query :=
 		`
 		INSERT INTO produtos (nome, preco, estoque)
@@ -26,17 +26,17 @@ func (repo *ProdutoRepository) Criar(contexto context.Context, produto model.Pro
 		RETURNING id, nome, preco, estoque, created_at
 		`
 
-	var criado model.Produto
+	var criado dominio.Produto
 	err := repo.pool.QueryRow(contexto, query, produto.Nome, produto.Preco, produto.Estoque).Scan(&criado.ID, &criado.Nome, &criado.Preco, &criado.Estoque, &criado.CreatedAt)
 
 	if err != nil {
-		return model.Produto{}, fmt.Errorf("erro ao criar produto: %w", err)
+		return dominio.Produto{}, fmt.Errorf("erro ao criar produto: %w", err)
 	}
 
 	return criado, nil
 }
 
-func (repo *ProdutoRepository) BuscarPorID(contexto context.Context, id string) (model.Produto, error) {
+func (repo *ProdutoRepository) BuscarPorID(contexto context.Context, id string) (dominio.Produto, error) {
 	query :=
 		`
 		SELECT id, nome, preco, estoque, created_at
@@ -44,21 +44,21 @@ func (repo *ProdutoRepository) BuscarPorID(contexto context.Context, id string) 
 		WHERE id = $1
 		`
 
-	var produto model.Produto
+	var produto dominio.Produto
 	err := repo.pool.QueryRow(contexto, query, id).Scan(&produto.ID, &produto.Nome, &produto.Preco, &produto.Estoque, &produto.CreatedAt)
 
 	if errors.Is(err, pgx.ErrNoRows) {
-		return model.Produto{}, model.ErrProdutoNaoEncontrado
+		return dominio.Produto{}, dominio.ErrProdutoNaoEncontrado
 	}
 
 	if err != nil {
-		return model.Produto{}, fmt.Errorf("erro ao buscar produto: %w", err)
+		return dominio.Produto{}, fmt.Errorf("erro ao buscar produto: %w", err)
 	}
 
 	return produto, nil
 }
 
-func (repo *ProdutoRepository) Listar(contexto context.Context) ([]model.Produto, error) {
+func (repo *ProdutoRepository) Listar(contexto context.Context) ([]dominio.Produto, error) {
 	query :=
 		`
 		SELECT id, nome, preco, estoque, created_at
@@ -72,10 +72,10 @@ func (repo *ProdutoRepository) Listar(contexto context.Context) ([]model.Produto
 	}
 	defer linhas.Close()
 
-	lista := make([]model.Produto, 0)
+	lista := make([]dominio.Produto, 0)
 
 	for linhas.Next() {
-		var produto model.Produto
+		var produto dominio.Produto
 		err := linhas.Scan(
 			&produto.ID, &produto.Nome, &produto.Preco, &produto.Estoque, &produto.CreatedAt,
 		)

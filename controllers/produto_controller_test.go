@@ -5,28 +5,28 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 	"strings"
 	"testing"
 )
 
 type produtoRepoFake struct {
-	produto      model.Produto
-	produtos     []model.Produto
+	produto      dominio.Produto
+	produtos     []dominio.Produto
 	err          error
 	criarChamado bool
 }
 
-func (f *produtoRepoFake) Criar(ctx context.Context, produto model.Produto) (model.Produto, error) {
+func (f *produtoRepoFake) Criar(ctx context.Context, produto dominio.Produto) (dominio.Produto, error) {
 	f.criarChamado = true
 	return f.produto, f.err
 }
 
-func (f *produtoRepoFake) Listar(ctx context.Context) ([]model.Produto, error) {
+func (f *produtoRepoFake) Listar(ctx context.Context) ([]dominio.Produto, error) {
 	return f.produtos, f.err
 }
 
-func (f *produtoRepoFake) BuscarPorID(contexto context.Context, id string) (model.Produto, error) {
+func (f *produtoRepoFake) BuscarPorID(contexto context.Context, id string) (dominio.Produto, error) {
 	return f.produto, f.err
 }
 
@@ -93,7 +93,7 @@ func TestCriarProduto_ErroRepo(t *testing.T) {
 
 func TestCriarProduto_Sucesso(t *testing.T) {
 	fake := &produtoRepoFake{
-		produto: model.Produto{
+		produto: dominio.Produto{
 			ID: "1", Nome: "mouse", Preco: 99.99, Estoque: 5,
 		}}
 	controller := NovoProdutoController(fake)
@@ -109,7 +109,7 @@ func TestCriarProduto_Sucesso(t *testing.T) {
 }
 
 func TestListarProdutos_Sucesso(t *testing.T) {
-	fake := &produtoRepoFake{produtos: []model.Produto{
+	fake := &produtoRepoFake{produtos: []dominio.Produto{
 		{ID: "1", Nome: "mouse", Preco: 99.99, Estoque: 5},
 		{ID: "2", Nome: "teclado", Preco: 159.99, Estoque: 3},
 	}}
@@ -127,7 +127,7 @@ func TestListarProdutos_Sucesso(t *testing.T) {
 
 func TestBuscarProduto_Sucesso(t *testing.T) {
 	fake := &produtoRepoFake{
-		produto: model.Produto{
+		produto: dominio.Produto{
 			ID: "1", Nome: "mouse", Preco: 99.99, Estoque: 5,
 		}}
 	controller := NovoProdutoController(fake)
@@ -143,7 +143,7 @@ func TestBuscarProduto_Sucesso(t *testing.T) {
 }
 
 func TestBuscarProduto_NaoEncontrado(t *testing.T) {
-	fake := &produtoRepoFake{err: model.ErrProdutoNaoEncontrado}
+	fake := &produtoRepoFake{err: dominio.ErrProdutoNaoEncontrado}
 	controller := NovoProdutoController(fake)
 
 	req := httptest.NewRequest(http.MethodGet, "/produtos/xyz", nil)

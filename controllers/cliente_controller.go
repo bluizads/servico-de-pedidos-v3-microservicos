@@ -7,15 +7,15 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 	//"servico-de-pedidos-v3-microservicos/repository"
 	"context"
 )
 
 type ClienteRepo interface {
-	Criar(ctx context.Context, req model.CriarClienteRequest) (model.Cliente, error)
-	Listar(ctx context.Context) ([]model.Cliente, error)
-	BuscarPorID(ctx context.Context, id string) (model.Cliente, error)
+	Criar(ctx context.Context, req dominio.CriarClienteRequest) (dominio.Cliente, error)
+	Listar(ctx context.Context) ([]dominio.Cliente, error)
+	BuscarPorID(ctx context.Context, id string) (dominio.Cliente, error)
 }
 
 type ClienteController struct {
@@ -29,7 +29,7 @@ func NovoClienteController(repo ClienteRepo) *ClienteController {
 
 // POST clientes
 func (c *ClienteController) Criar(w http.ResponseWriter, r *http.Request) {
-	var req model.CriarClienteRequest
+	var req dominio.CriarClienteRequest
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil {
@@ -45,7 +45,7 @@ func (c *ClienteController) Criar(w http.ResponseWriter, r *http.Request) {
 	criado, err := c.repo.Criar(r.Context(), req)
 
 	// email duplicado -> 409
-	if errors.Is(err, model.ErrEmailJaCadastrado) {
+	if errors.Is(err, dominio.ErrEmailJaCadastrado) {
 		responderErro(w, http.StatusConflict, err.Error())
 		return
 	}
@@ -72,7 +72,7 @@ func (c *ClienteController) BuscarPorID(w http.ResponseWriter, r *http.Request) 
 	id := chi.URLParam(r, "id")
 
 	cliente, err := c.repo.BuscarPorID(r.Context(), id)
-	if errors.Is(err, model.ErrClienteNaoEncontrado) {
+	if errors.Is(err, dominio.ErrClienteNaoEncontrado) {
 		responderErro(w, http.StatusNotFound, err.Error())
 		return
 	}

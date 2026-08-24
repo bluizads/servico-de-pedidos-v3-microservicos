@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/pashagolub/pgxmock/v4"
 
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 )
 
 // colunasProduto sao as colunas que o repositorio espera nos SELECTs/RETURNING
@@ -45,7 +45,7 @@ func TestProdutoCriar_Sucesso(t *testing.T) {
 		WillReturnRows(pgxmock.NewRows(colunasProduto).
 			AddRow("1", "mouse", 99.99, 5, criadoEm))
 
-	produto, err := repo.Criar(context.Background(), model.Produto{
+	produto, err := repo.Criar(context.Background(), dominio.Produto{
 		Nome: "mouse", Preco: 99.99, Estoque: 5,
 	})
 
@@ -78,7 +78,7 @@ func TestProdutoCriar_ErroNoBanco(t *testing.T) {
 		WithArgs("mouse", 99.99, 5).
 		WillReturnError(errors.New("conexao caiu"))
 
-	_, err := repo.Criar(context.Background(), model.Produto{
+	_, err := repo.Criar(context.Background(), dominio.Produto{
 		Nome: "mouse", Preco: 99.99, Estoque: 5,
 	})
 
@@ -118,8 +118,8 @@ func TestProdutoBuscarPorID_NaoEncontrado(t *testing.T) {
 
 	_, err := repo.BuscarPorID(context.Background(), "xyz")
 
-	if !errors.Is(err, model.ErrProdutoNaoEncontrado) {
-		t.Errorf("err = %v, wanted: %v", err, model.ErrProdutoNaoEncontrado)
+	if !errors.Is(err, dominio.ErrProdutoNaoEncontrado) {
+		t.Errorf("err = %v, wanted: %v", err, dominio.ErrProdutoNaoEncontrado)
 	}
 }
 
@@ -137,7 +137,7 @@ func TestProdutoBuscarPorID_ErroGenerico(t *testing.T) {
 		t.Fatal("esperava erro, veio nil")
 	}
 
-	if errors.Is(err, model.ErrProdutoNaoEncontrado) {
+	if errors.Is(err, dominio.ErrProdutoNaoEncontrado) {
 		t.Error("erro generico NAO deveria virar ErrProdutoNaoEncontrado")
 	}
 }

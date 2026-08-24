@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -18,7 +18,7 @@ func NovoClienteRepository(pool DB) *ClienteRepository {
 	return &ClienteRepository{pool: pool}
 }
 
-func (repo *ClienteRepository) Criar(contexto context.Context, nome, email, senhaHash string) (model.Cliente, error) {
+func (repo *ClienteRepository) Criar(contexto context.Context, nome, email, senhaHash string) (dominio.Cliente, error) {
 
 	query :=
 		`
@@ -27,23 +27,23 @@ func (repo *ClienteRepository) Criar(contexto context.Context, nome, email, senh
 		RETURNING id, name, email, password_hash, created_at
 		`
 
-	var criado model.Cliente
+	var criado dominio.Cliente
 	err := repo.pool.QueryRow(contexto, query, nome, email, senhaHash).Scan(&criado.ID, &criado.Name, &criado.Email, &criado.PasswordHash, &criado.CreatedAt)
 
 	// email duplicado: banco devolve 23505
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-		return model.Cliente{}, model.ErrEmailJaCadastrado
+		return dominio.Cliente{}, dominio.ErrEmailJaCadastrado
 	}
 
 	if err != nil {
-		return model.Cliente{}, fmt.Errorf("erro ao criar cliente: %w", err)
+		return dominio.Cliente{}, fmt.Errorf("erro ao criar cliente: %w", err)
 	}
 
 	return criado, nil
 }
 
-func (repo *ClienteRepository) BuscarPorID(contexto context.Context, id string) (model.Cliente, error) {
+func (repo *ClienteRepository) BuscarPorID(contexto context.Context, id string) (dominio.Cliente, error) {
 	query :=
 		`
 		SELECT id, name, email, password_hash, created_at
@@ -51,21 +51,21 @@ func (repo *ClienteRepository) BuscarPorID(contexto context.Context, id string) 
 		WHERE id = $1
 		`
 
-	var cliente model.Cliente
+	var cliente dominio.Cliente
 	err := repo.pool.QueryRow(contexto, query, id).Scan(&cliente.ID, &cliente.Name, &cliente.Email, &cliente.PasswordHash, &cliente.CreatedAt)
 
 	if errors.Is(err, pgx.ErrNoRows) {
-		return model.Cliente{}, model.ErrClienteNaoEncontrado
+		return dominio.Cliente{}, dominio.ErrClienteNaoEncontrado
 	}
 
 	if err != nil {
-		return model.Cliente{}, fmt.Errorf("erro ao buscar cliente: %w", err)
+		return dominio.Cliente{}, fmt.Errorf("erro ao buscar cliente: %w", err)
 	}
 
 	return cliente, nil
 }
 
-func (repo *ClienteRepository) Listar(contexto context.Context) ([]model.Cliente, error) {
+func (repo *ClienteRepository) Listar(contexto context.Context) ([]dominio.Cliente, error) {
 	query :=
 		`
 		SELECT id, name, email, password_hash, created_at
@@ -79,10 +79,10 @@ func (repo *ClienteRepository) Listar(contexto context.Context) ([]model.Cliente
 	}
 	defer linhas.Close()
 
-	lista := make([]model.Cliente, 0)
+	lista := make([]dominio.Cliente, 0)
 
 	for linhas.Next() {
-		var cliente model.Cliente
+		var cliente dominio.Cliente
 		err := linhas.Scan(
 			&cliente.ID, &cliente.Name, &cliente.Email, &cliente.PasswordHash, &cliente.CreatedAt,
 		)

@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 	"testing"
 	"time"
 
@@ -17,8 +17,8 @@ func TestTraduzirErroEstoque(t *testing.T) {
 
 	resultado := traduzirErroEstoque(erroConstraint)
 
-	if !errors.Is(resultado, model.ErrEstoqueInsuficiente) {
-		t.Errorf("resultado = %v, wanted: %v", resultado, model.ErrEstoqueInsuficiente)
+	if !errors.Is(resultado, dominio.ErrEstoqueInsuficiente) {
+		t.Errorf("resultado = %v, wanted: %v", resultado, dominio.ErrEstoqueInsuficiente)
 	}
 }
 
@@ -27,7 +27,7 @@ func TestTraduzirErroEstoque_OutroErroPassaDireto(t *testing.T) {
 
 	resultado := traduzirErroEstoque(erroOriginal)
 
-	if errors.Is(resultado, model.ErrEstoqueInsuficiente) {
+	if errors.Is(resultado, dominio.ErrEstoqueInsuficiente) {
 		t.Errorf("resultado = %v, nao deveria ser ErrEstoqueInsuficiente", resultado)
 	}
 }
@@ -76,8 +76,8 @@ func TestAtualizarEstoqueComChecagem_DisparaRestricao(t *testing.T) {
 
 	_, err := repo.AtualizarEstoqueComChecagem(context.Background(), "1", 2)
 
-	if !errors.Is(err, model.ErrEstoqueInsuficiente) {
-		t.Errorf("err = %v, wanted: %v", err, model.ErrEstoqueInsuficiente)
+	if !errors.Is(err, dominio.ErrEstoqueInsuficiente) {
+		t.Errorf("err = %v, wanted: %v", err, dominio.ErrEstoqueInsuficiente)
 	}
 
 }
@@ -87,10 +87,10 @@ func TestAtualizarStatuscondicional_Sucesso(t *testing.T) {
 	repo := NovoPedidoRepository(mock)
 
 	mock.ExpectExec("SET status").
-		WithArgs(model.StatusPago, "1", model.StatusPendente).
+		WithArgs(dominio.StatusPago, "1", dominio.StatusPendente).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 1))
 
-	linhas, err := repo.AtualizarStatusCondicional(context.Background(), "1", model.StatusPendente, model.StatusPago)
+	linhas, err := repo.AtualizarStatusCondicional(context.Background(), "1", dominio.StatusPendente, dominio.StatusPago)
 	if err != nil {
 		t.Fatalf("erro inesperado: %v", err)
 	}
@@ -104,10 +104,10 @@ func TestAtualizarStatusCondicional_ZeroLinhas(t *testing.T) {
 	repo := NovoPedidoRepository(mock)
 
 	mock.ExpectExec("SET status").
-		WithArgs(model.StatusPago, "1", model.StatusPendente).
+		WithArgs(dominio.StatusPago, "1", dominio.StatusPendente).
 		WillReturnResult(pgxmock.NewResult("UPDATE", 0))
 
-	linhas, _ := repo.AtualizarStatusCondicional(context.Background(), "1", model.StatusPendente, model.StatusPago)
+	linhas, _ := repo.AtualizarStatusCondicional(context.Background(), "1", dominio.StatusPendente, dominio.StatusPago)
 
 	if linhas != 0 {
 		t.Errorf("linhas = %d, wanted: 1", linhas)
@@ -140,7 +140,7 @@ func TestPedidoRepositorioTx_InserirPedido_Sucesso(t *testing.T) {
 	mock.ExpectQuery("INSERT INTO pedidos").
 		WithArgs("1").
 		WillReturnRows(pgxmock.NewRows([]string{"id", "cliente_id", "status", "created_at"}).
-			AddRow("10", "1", model.StatusPendente, criadoEm))
+			AddRow("10", "1", dominio.StatusPendente, criadoEm))
 
 	pedido, err := tx.InserirPedido(context.Background(), "1")
 
@@ -184,8 +184,8 @@ func TestPedidoRepositorioTx_BuscarProduto_NaoEncontrado(t *testing.T) {
 
 	_, err := tx.BuscarProduto(context.Background(), "1")
 
-	if !errors.Is(err, model.ErrProdutoNaoEncontrado) {
-		t.Errorf("err = %v, wanted: %v", err, model.ErrProdutoNaoEncontrado)
+	if !errors.Is(err, dominio.ErrProdutoNaoEncontrado) {
+		t.Errorf("err = %v, wanted: %v", err, dominio.ErrProdutoNaoEncontrado)
 	}
 }
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -21,11 +21,11 @@ func NovoPedidoRepository(pool DB) *PedidoRepository {
 
 type PedidoRepositorioTransacao interface {
 	ClienteExiste(contexto context.Context, clienteID string) (bool, error)
-	InserirPedido(contexto context.Context, clienteID string) (model.Pedido, error)
-	BuscarProduto(contexto context.Context, produtoID string) (model.Produto, error)
-	InserirItem(contexto context.Context, pedidoID, produtoID string, precoNaCompra float64, quantidade int) (model.ItemPedido, error)
+	InserirPedido(contexto context.Context, clienteID string) (dominio.Pedido, error)
+	BuscarProduto(contexto context.Context, produtoID string) (dominio.Produto, error)
+	InserirItem(contexto context.Context, pedidoID, produtoID string, precoNaCompra float64, quantidade int) (dominio.ItemPedido, error)
 	AtualizarEstoqueComChecagem(contexto context.Context, produtoID string, quantidade int) (int64, error)
-	AtualizarStatusCondicional(contexto context.Context, id string, statusAtual, statusNovo model.StatusPedido) (int64, error)
+	AtualizarStatusCondicional(contexto context.Context, id string, statusAtual, statusNovo dominio.StatusPedido) (int64, error)
 	DevolverEstoque(contexto context.Context, produtoID string, quantidade int) error
 }
 
@@ -33,8 +33,8 @@ type pedidoRepositorioTx struct {
 	db DB
 }
 
-func (repo *PedidoRepository) BuscarPorID(contexto context.Context, id string) (model.Pedido, error) {
-	var pedido model.Pedido
+func (repo *PedidoRepository) BuscarPorID(contexto context.Context, id string) (dominio.Pedido, error) {
+	var pedido dominio.Pedido
 
 	// busca o pedido
 	err := repo.pool.QueryRow(contexto,
@@ -46,17 +46,17 @@ func (repo *PedidoRepository) BuscarPorID(contexto context.Context, id string) (
 	).Scan(&pedido.ID, &pedido.ClienteID, &pedido.Status, &pedido.CreatedAt)
 
 	if errors.Is(err, pgx.ErrNoRows) {
-		return model.Pedido{}, model.ErrPedidoNaoEncontrado
+		return dominio.Pedido{}, dominio.ErrPedidoNaoEncontrado
 	}
 
 	if err != nil {
-		return model.Pedido{}, fmt.Errorf("erro ao buscar pedido: %w", err)
+		return dominio.Pedido{}, fmt.Errorf("erro ao buscar pedido: %w", err)
 	}
 
 	// busca itens
 	itens, err := repo.buscarItens(contexto, pedido.ID)
 	if err != nil {
-		return model.Pedido{}, err
+		return dominio.Pedido{}, err
 	}
 
 	pedido.Itens = itens
@@ -64,7 +64,7 @@ func (repo *PedidoRepository) BuscarPorID(contexto context.Context, id string) (
 	return pedido, nil
 }
 
-func (repo *PedidoRepository) buscarItens(contexto context.Context, pedidoID string) ([]model.ItemPedido, error) {
+func (repo *PedidoRepository) buscarItens(contexto context.Context, pedidoID string) ([]dominio.ItemPedido, error) {
 	linhas, err := repo.pool.Query(contexto,
 		`
 		SELECT id, pedido_id, produto_id, preco_na_compra, quantidade
@@ -77,9 +77,9 @@ func (repo *PedidoRepository) buscarItens(contexto context.Context, pedidoID str
 	}
 	defer linhas.Close()
 
-	itens := make([]model.ItemPedido, 0)
+	itens := make([]dominio.ItemPedido, 0)
 	for linhas.Next() {
-		var item model.ItemPedido
+		var item dominio.ItemPedido
 		err := linhas.Scan(&item.ID, &item.PedidoID, &item.ProdutoID, &item.PrecoNaCompra, &item.Quantidade)
 		if err != nil {
 			return nil, fmt.Errorf("erro ao ler item: %w", err)
@@ -90,7 +90,7 @@ func (repo *PedidoRepository) buscarItens(contexto context.Context, pedidoID str
 	return itens, linhas.Err()
 }
 
-func (repo *PedidoRepository) Listar(contexto context.Context, limit int, offset int) ([]model.Pedido, error) {
+func (repo *PedidoRepository) Listar(contexto context.Context, limit int, offset int) ([]dominio.Pedido, error) {
 	linhas, err := repo.pool.Query(contexto,
 		`SELECT id, cliente_id, status, created_at
 		FROM pedidos
@@ -104,9 +104,9 @@ func (repo *PedidoRepository) Listar(contexto context.Context, limit int, offset
 	}
 	defer linhas.Close()
 
-	pedidos := make([]model.Pedido, 0)
+	pedidos := make([]dominio.Pedido, 0)
 	for linhas.Next() {
-		var pedido model.Pedido
+		var pedido dominio.Pedido
 		err := linhas.Scan(&pedido.ID, &pedido.ClienteID, &pedido.Status, &pedido.CreatedAt)
 		if err != nil {
 			return nil, fmt.Errorf("erro ao ler pedido: %w", err)
@@ -132,7 +132,7 @@ func (repo *PedidoRepository) Listar(contexto context.Context, limit int, offset
 func traduzirErroEstoque(err error) error {
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23514" {
-		return model.ErrEstoqueInsuficiente
+		return dominio.ErrEstoqueInsuficiente
 	}
 	return err
 }
@@ -154,7 +154,7 @@ func (repo *PedidoRepository) AtualizarEstoqueComChecagem(contexto context.Conte
 	return atualizarEstoqueComChecagem(contexto, repo.pool, produtoID, quantidade)
 }
 
-func atualizarStatusCondicional(contexto context.Context, db DB, id string, statusAtual, statusNovo model.StatusPedido) (int64, error) {
+func atualizarStatusCondicional(contexto context.Context, db DB, id string, statusAtual, statusNovo dominio.StatusPedido) (int64, error) {
 	resultado, err := db.Exec(contexto,
 		`UPDATE pedidos SET status = $1 WHERE id = $2 AND status = $3`,
 		statusNovo, id, statusAtual,
@@ -166,7 +166,7 @@ func atualizarStatusCondicional(contexto context.Context, db DB, id string, stat
 	return resultado.RowsAffected(), nil
 }
 
-func (repo *PedidoRepository) AtualizarStatusCondicional(contexto context.Context, id string, statusAtual, statusNovo model.StatusPedido) (int64, error) {
+func (repo *PedidoRepository) AtualizarStatusCondicional(contexto context.Context, id string, statusAtual, statusNovo dominio.StatusPedido) (int64, error) {
 	return atualizarStatusCondicional(contexto, repo.pool, id, statusAtual, statusNovo)
 }
 
@@ -188,8 +188,8 @@ func (tx *pedidoRepositorioTx) ClienteExiste(contexto context.Context, clienteID
 	return existe, nil
 }
 
-func (tx *pedidoRepositorioTx) BuscarProduto(contexto context.Context, produtoID string) (model.Produto, error) {
-	var produto model.Produto
+func (tx *pedidoRepositorioTx) BuscarProduto(contexto context.Context, produtoID string) (dominio.Produto, error) {
+	var produto dominio.Produto
 	err := tx.db.QueryRow(contexto,
 		`
 		SELECT id, nome, preco, estoque 
@@ -198,18 +198,18 @@ func (tx *pedidoRepositorioTx) BuscarProduto(contexto context.Context, produtoID
 	).Scan(&produto.ID, &produto.Nome, &produto.Preco, &produto.Estoque)
 
 	if errors.Is(err, pgx.ErrNoRows) {
-		return model.Produto{}, model.ErrProdutoNaoEncontrado
+		return dominio.Produto{}, dominio.ErrProdutoNaoEncontrado
 	}
 
 	if err != nil {
-		return model.Produto{}, fmt.Errorf("erro ao buscar produto: %w", err)
+		return dominio.Produto{}, fmt.Errorf("erro ao buscar produto: %w", err)
 	}
 
 	return produto, nil
 }
 
-func (tx *pedidoRepositorioTx) InserirPedido(contexto context.Context, clienteID string) (model.Pedido, error) {
-	var pedido model.Pedido
+func (tx *pedidoRepositorioTx) InserirPedido(contexto context.Context, clienteID string) (dominio.Pedido, error) {
+	var pedido dominio.Pedido
 	err := tx.db.QueryRow(contexto,
 		`
 		INSERT INTO pedidos (cliente_id) 
@@ -219,14 +219,14 @@ func (tx *pedidoRepositorioTx) InserirPedido(contexto context.Context, clienteID
 		clienteID).Scan(&pedido.ID, &pedido.ClienteID, &pedido.Status, &pedido.CreatedAt)
 
 	if err != nil {
-		return model.Pedido{}, fmt.Errorf("erro ao criar pedido: %w", err)
+		return dominio.Pedido{}, fmt.Errorf("erro ao criar pedido: %w", err)
 	}
 
 	return pedido, nil
 }
 
-func (tx *pedidoRepositorioTx) InserirItem(contexto context.Context, pedidoID, produtoID string, precoNaCompra float64, quantidade int) (model.ItemPedido, error) {
-	var item model.ItemPedido
+func (tx *pedidoRepositorioTx) InserirItem(contexto context.Context, pedidoID, produtoID string, precoNaCompra float64, quantidade int) (dominio.ItemPedido, error) {
+	var item dominio.ItemPedido
 	err := tx.db.QueryRow(contexto,
 		`
 		INSERT INTO itens_pedido (pedido_id, produto_id, preco_na_compra, quantidade)
@@ -236,7 +236,7 @@ func (tx *pedidoRepositorioTx) InserirItem(contexto context.Context, pedidoID, p
 	).Scan(&item.ID, &item.PedidoID, &item.ProdutoID, &item.PrecoNaCompra, &item.Quantidade)
 
 	if err != nil {
-		return model.ItemPedido{}, fmt.Errorf("erro ao criar item: %w", err)
+		return dominio.ItemPedido{}, fmt.Errorf("erro ao criar item: %w", err)
 	}
 
 	return item, nil
@@ -268,7 +268,7 @@ func (repo *PedidoRepository) ExecutarEmTransacao(contexto context.Context, fn f
 	return nil
 }
 
-func (tx *pedidoRepositorioTx) AtualizarStatusCondicional(contexto context.Context, id string, statusAtual, statusNovo model.StatusPedido) (int64, error) {
+func (tx *pedidoRepositorioTx) AtualizarStatusCondicional(contexto context.Context, id string, statusAtual, statusNovo dominio.StatusPedido) (int64, error) {
 	return atualizarStatusCondicional(contexto, tx.db, id, statusAtual, statusNovo)
 }
 

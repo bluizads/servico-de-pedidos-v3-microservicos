@@ -9,16 +9,16 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"servico-de-pedidos-v3-microservicos/model"
+	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
 	//"servico-de-pedidos-v3-microservicos/repository"
 )
 
 type PedidoRepo interface {
-	Criar(ctx context.Context, req model.CriarPedidoRequest) (model.Pedido, error)
-	Listar(ctx context.Context, limit int, offset int) ([]model.Pedido, error)
-	BuscarPorID(ctx context.Context, id string) (model.Pedido, error)
-	Pagar(ctx context.Context, id string) (model.Pedido, error)
-	Cancelar(ctx context.Context, id string) (model.Pedido, error)
+	Criar(ctx context.Context, req dominio.CriarPedidoRequest) (dominio.Pedido, error)
+	Listar(ctx context.Context, limit int, offset int) ([]dominio.Pedido, error)
+	BuscarPorID(ctx context.Context, id string) (dominio.Pedido, error)
+	Pagar(ctx context.Context, id string) (dominio.Pedido, error)
+	Cancelar(ctx context.Context, id string) (dominio.Pedido, error)
 }
 
 type PedidoController struct {
@@ -32,7 +32,7 @@ func NovoPedidoController(repo PedidoRepo) *PedidoController {
 
 // POST pedidos
 func (c *PedidoController) Criar(w http.ResponseWriter, r *http.Request) {
-	var req model.CriarPedidoRequest
+	var req dominio.CriarPedidoRequest
 
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if err != nil {
@@ -101,26 +101,26 @@ func (c *PedidoController) Cancelar(w http.ResponseWriter, r *http.Request) {
 }
 
 // traducao dos erros
-func (c *PedidoController) responderErroPedido(w http.ResponseWriter, err error, pedido model.Pedido, statusSucesso int) {
+func (c *PedidoController) responderErroPedido(w http.ResponseWriter, err error, pedido dominio.Pedido, statusSucesso int) {
 	switch {
 	case err == nil:
 		responderJSON(w, statusSucesso, pedido)
 		// 200
 
-	case errors.Is(err, model.ErrPedidoNaoEncontrado),
-		errors.Is(err, model.ErrClienteNaoEncontrado),
-		errors.Is(err, model.ErrProdutoNaoEncontrado):
+	case errors.Is(err, dominio.ErrPedidoNaoEncontrado),
+		errors.Is(err, dominio.ErrClienteNaoEncontrado),
+		errors.Is(err, dominio.ErrProdutoNaoEncontrado):
 		responderErro(w, http.StatusNotFound, err.Error())
 		// 404
 
-	case errors.Is(err, model.ErrEstoqueInsuficiente),
-		errors.Is(err, model.ErrMudancasStatusInvalida):
+	case errors.Is(err, dominio.ErrEstoqueInsuficiente),
+		errors.Is(err, dominio.ErrMudancasStatusInvalida):
 		responderErro(w, http.StatusConflict, err.Error())
 		//409
 
-	case errors.Is(err, model.ErrQuantidadeInvalida),
-		errors.Is(err, model.ErrPedidoVazio),
-		errors.Is(err, model.ErrClienteInvalido):
+	case errors.Is(err, dominio.ErrQuantidadeInvalida),
+		errors.Is(err, dominio.ErrPedidoVazio),
+		errors.Is(err, dominio.ErrClienteInvalido):
 		responderErro(w, http.StatusBadRequest, err.Error())
 		// 400
 
