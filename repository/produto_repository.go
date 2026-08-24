@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"servico-de-pedidos-v2-api/model"
+	"servico-de-pedidos-v3-microservicos/model"
 )
 
 type ProdutoRepository struct {

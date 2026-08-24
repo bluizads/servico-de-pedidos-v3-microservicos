@@ -2,7 +2,7 @@ package service
 
 import (
 	"context"
-	"servico-de-pedidos-v2-api/model"
+	"servico-de-pedidos-v3-microservicos/model"
 )
 
 type ProdutoRepositorio interface {

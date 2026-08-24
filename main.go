@@ -5,12 +5,12 @@ import (
 	"log"
 	"net/http"
 
-	"servico-de-pedidos-v2-api/config"
-	"servico-de-pedidos-v2-api/controllers"
-	"servico-de-pedidos-v2-api/database"
-	"servico-de-pedidos-v2-api/repository"
-	"servico-de-pedidos-v2-api/routes"
-	"servico-de-pedidos-v2-api/service"
+	"servico-de-pedidos-v3-microservicos/config"
+	"servico-de-pedidos-v3-microservicos/controllers"
+	"servico-de-pedidos-v3-microservicos/database"
+	"servico-de-pedidos-v3-microservicos/repository"
+	"servico-de-pedidos-v3-microservicos/routes"
+	"servico-de-pedidos-v3-microservicos/service"
 )
 
 func main() {

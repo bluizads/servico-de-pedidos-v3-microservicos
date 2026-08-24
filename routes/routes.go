@@ -8,7 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"servico-de-pedidos-v2-api/controllers"
+	"servico-de-pedidos-v3-microservicos/controllers"
 )
 
 func Configurar(

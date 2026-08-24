@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 	"errors"
-	"servico-de-pedidos-v2-api/model"
+	"servico-de-pedidos-v3-microservicos/model"
 	"testing"
 
 	"golang.org/x/crypto/bcrypt"

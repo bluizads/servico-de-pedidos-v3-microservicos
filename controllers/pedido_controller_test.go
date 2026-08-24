@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"servico-de-pedidos-v2-api/model"
+	"servico-de-pedidos-v3-microservicos/model"
 )
 
 type pedidoRepoFake struct {

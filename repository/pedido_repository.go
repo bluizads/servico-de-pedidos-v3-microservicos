@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"servico-de-pedidos-v2-api/model"
+	"servico-de-pedidos-v3-microservicos/model"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"

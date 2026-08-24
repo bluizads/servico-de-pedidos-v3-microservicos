@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
-	"servico-de-pedidos-v2-api/model"
+	"servico-de-pedidos-v3-microservicos/model"
 
 	"golang.org/x/crypto/bcrypt"
 )
