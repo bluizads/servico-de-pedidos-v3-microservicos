@@ -5,9 +5,9 @@ import (
 	"log"
 	"net/http"
 
-	"servico-de-pedidos-v3-microservicos/config"
 	"servico-de-pedidos-v3-microservicos/controllers"
-	"servico-de-pedidos-v3-microservicos/database"
+	"servico-de-pedidos-v3-microservicos/internal/platform/config"
+	"servico-de-pedidos-v3-microservicos/internal/platform/database"
 	"servico-de-pedidos-v3-microservicos/repository"
 	"servico-de-pedidos-v3-microservicos/routes"
 	"servico-de-pedidos-v3-microservicos/service"

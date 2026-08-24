@@ -5,16 +5,17 @@ import (
 	"errors"
 	"fmt"
 	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
+	"servico-de-pedidos-v3-microservicos/internal/platform/database"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type ClienteRepository struct {
-	pool DB
+	pool database.DB
 }
 
-func NovoClienteRepository(pool DB) *ClienteRepository {
+func NovoClienteRepository(pool database.DB) *ClienteRepository {
 	return &ClienteRepository{pool: pool}
 }
 

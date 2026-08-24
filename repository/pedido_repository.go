@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
+	"servico-de-pedidos-v3-microservicos/internal/platform/database"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -12,10 +13,10 @@ import (
 
 type PedidoRepository struct {
 	//pool *pgxpool.Pool
-	pool DB
+	pool database.DB
 }
 
-func NovoPedidoRepository(pool DB) *PedidoRepository {
+func NovoPedidoRepository(pool database.DB) *PedidoRepository {
 	return &PedidoRepository{pool: pool}
 }
 
@@ -30,7 +31,7 @@ type PedidoRepositorioTransacao interface {
 }
 
 type pedidoRepositorioTx struct {
-	db DB
+	db database.DB
 }
 
 func (repo *PedidoRepository) BuscarPorID(contexto context.Context, id string) (dominio.Pedido, error) {
@@ -137,7 +138,7 @@ func traduzirErroEstoque(err error) error {
 	return err
 }
 
-func atualizarEstoqueComChecagem(contexto context.Context, db DB, produtoID string, quantidade int) (int64, error) {
+func atualizarEstoqueComChecagem(contexto context.Context, db database.DB, produtoID string, quantidade int) (int64, error) {
 	resultado, err := db.Exec(contexto,
 		`UPDATE produtos SET estoque = estoque - $1 WHERE id = $2 AND estoque >= $1`,
 		quantidade, produtoID,
@@ -154,7 +155,7 @@ func (repo *PedidoRepository) AtualizarEstoqueComChecagem(contexto context.Conte
 	return atualizarEstoqueComChecagem(contexto, repo.pool, produtoID, quantidade)
 }
 
-func atualizarStatusCondicional(contexto context.Context, db DB, id string, statusAtual, statusNovo dominio.StatusPedido) (int64, error) {
+func atualizarStatusCondicional(contexto context.Context, db database.DB, id string, statusAtual, statusNovo dominio.StatusPedido) (int64, error) {
 	resultado, err := db.Exec(contexto,
 		`UPDATE pedidos SET status = $1 WHERE id = $2 AND status = $3`,
 		statusNovo, id, statusAtual,

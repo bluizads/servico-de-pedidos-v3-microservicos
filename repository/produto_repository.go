@@ -8,13 +8,14 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"servico-de-pedidos-v3-microservicos/internal/pedidos/dominio"
+	"servico-de-pedidos-v3-microservicos/internal/platform/database"
 )
 
 type ProdutoRepository struct {
-	pool DB
+	pool database.DB
 }
 
-func NovoProdutoRepository(pool DB) *ProdutoRepository {
+func NovoProdutoRepository(pool database.DB) *ProdutoRepository {
 	return &ProdutoRepository{pool: pool}
 }
 
